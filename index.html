@@ -225,6 +225,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .hole-toggle input:checked + .track::after { transform: translateX(14px); }
 .hole-toggle input:focus-visible + .track { outline: 3px solid rgba(241, 130, 50, .75); outline-offset: 2px; }
 .stage {
+  margin-top: 12px;
   background:
     radial-gradient(ellipse 70% 85% at 24% 14%, rgba(241, 130, 50, .13), transparent 62%),
     radial-gradient(ellipse 60% 70% at 86% 92%, rgba(255, 255, 255, .06), transparent 60%),
@@ -390,9 +391,6 @@ button { -webkit-tap-highlight-color: transparent; }
         </label>
       </div>
     </div>
-    <div class="stage">
-      <div id="plate" class="plate" aria-live="polite"></div>
-    </div>
     <div class="detail">
       <div class="detail-main">
         <div class="detail-un" id="detail-un"></div>
@@ -409,6 +407,9 @@ button { -webkit-tap-highlight-color: transparent; }
       <div class="hazard-digits" id="hazard-digits"></div>
     </div>
     <div id="notice" class="notice" hidden></div>
+    <div class="stage">
+      <div id="plate" class="plate" aria-live="polite"></div>
+    </div>
     <div class="actions">
       <button id="dl-png" class="btn primary" type="button">下载 PNG</button>
       <button id="dl-svg" class="btn" type="button">下载 SVG</button>
