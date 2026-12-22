@@ -1,0 +1,17 @@
+{
+  "title": "危险货物道路运输规则 第3部分：品名及运输要求索引",
+  "standard": "JT/T 617.3-2018 附录A 表A.1",
+  "plateStandard": "GB 13392-2023 图1",
+  "sourceUrl": "http://yyjt.yiyang.gov.cn/uploadfiles/202003/20200330151401700003.pdf",
+  "sourceSha256": "E20BDD6AC19EA1C03EB4E525820AF7D7158510546B03280CCDBD9D3951D1D067",
+  "sourceNote": "2024年第1号修改单中的5项品名修订已合并（UN 1090、2211、2466、2547、2620）",
+  "hazardMeaningStandard": "JT/T 617.5-2018 表1 危险性识别号及含义",
+  "hazardMeaningUrl": "http://yyjw.yiyang.gov.cn/yyjtj/uploadfiles/202003/20200330151423939005.pdf",
+  "hazardMeaningSha256": "06143A65D98A87A95F1DE15946ED299F800D60271AFE121193A7844B2153C57D",
+  "plateSourceUrl": "https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3087/site/attach/0/26b3e6c4dcd64d7ba1a9342a654c1364.pdf",
+  "plateSourceSha256": "47D5AEE62D2E976E93CD37803C77C930C5B6DB0E61CA583AB80A2102B346CE7C",
+  "faqUrl": "https://rtest.rioh.cn/hyfw/info.aspx?itemid=1148",
+  "entries": 2882,
+  "uniqueUN": 2292,
+  "emptyHazard": 309
+}

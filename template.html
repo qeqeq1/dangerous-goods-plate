@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>危险货物标志牌查询</title>
+<style>
+:root {
+  --paper: #f3f0e9;
+  --card: #fffdf9;
+  --ink: #141310;
+  --muted: #716b60;
+  --line: #d9d1c3;
+  --orange: #f18232;
+  --orange-ink: #5d2e07;
+  --chip: #f7f2e8;
+  --stage: #191511;
+  --radius: 10px;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STZhongsong", SimSun, serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+button, input { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid rgba(241, 130, 50, .75); outline-offset: 2px; }
+
+.topbar {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 28px 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark {
+  width: 34px; height: 26px; flex: none;
+  background: var(--orange);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  position: relative;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.brand-mark::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+  background: var(--ink); transform: translateY(-1px);
+}
+.topbar h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.std-badge {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: var(--card);
+}
+
+.layout {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 28px 54px;
+  display: grid;
+  grid-template-columns: minmax(330px, 430px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+
+/* Finder */
+.finder { padding: 18px; }
+.searchbox {
+  display: flex; align-items: center; gap: 10px;
+  height: 54px;
+  padding: 0 10px 0 14px;
+  background: var(--chip);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  transition: box-shadow .15s ease;
+}
+.searchbox:focus-within { box-shadow: 0 0 0 4px rgba(241, 130, 50, .38); }
+.searchbox svg { width: 20px; height: 20px; flex: none; color: var(--ink); }
+.searchbox input {
+  flex: 1 1 auto; min-width: 0; height: 100%;
+  border: 0; outline: 0; background: transparent;
+  font-size: 17px; font-weight: 600;
+}
+.searchbox input::placeholder { color: #948d80; font-weight: 500; }
+.searchbox input::-webkit-search-cancel-button { display: none; }
+.clear {
+  flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; font-size: 22px; line-height: 1;
+  color: var(--muted);
+  display: none; align-items: center; justify-content: center;
+}
+.clear:hover { background: #e9e2d5; color: var(--ink); }
+.clear.show { display: inline-flex; }
+.results-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin: 16px 2px 8px;
+  font-size: 12px; color: var(--muted); font-weight: 600;
+}
+.offline {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; color: #4b6b45; letter-spacing: .03em;
+}
+.offline::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: #5d9a52;
+}
+.results {
+  display: flex; flex-direction: column; gap: 5px;
+  max-height: min(60vh, 610px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 1px;
+  scrollbar-width: thin;
+  scrollbar-color: #c7bfb1 transparent;
+  overscroll-behavior: contain;
+}
+.result {
+  width: 100%; flex: none;
+  display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 11px; align-items: start;
+  padding: 9px 9px;
+  text-align: left;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease;
+}
+.result:hover { background: #f7f2e9; }
+.result[aria-selected="true"] {
+  background: #fff0e1;
+  border-color: var(--ink);
+}
+.result .un {
+  font-family: var(--mono);
+  font-size: 13px; font-weight: 800; letter-spacing: .04em;
+  background: var(--chip); border: 1.5px solid var(--ink); border-radius: 4px;
+  padding: 3px 0; text-align: center; line-height: 1.35;
+}
+.result[aria-selected="true"] .un { background: var(--orange); }
+.result .name {
+  display: block; font-size: 13.5px; font-weight: 650; line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.result .meta {
+  display: flex; flex-wrap: wrap; gap: 2px 9px;
+  margin-top: 4px;
+  font-size: 11px; color: var(--muted); line-height: 1.4;
+}
+.result .meta .haz { color: var(--orange-ink); font-weight: 700; }
+.empty {
+  padding: 36px 10px 30px; text-align: center; color: var(--ink);
+  font-size: 15px; font-weight: 700;
+}
+.empty span { display: block; margin-top: 5px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Viewer */
+.viewer { overflow: hidden; }
+.viewer-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 2px solid var(--ink);
+}
+.viewer-head h2 {
+  margin: 0; font-family: var(--serif); font-weight: 800; font-size: 20px; letter-spacing: .03em;
+}
+.seg {
+  display: inline-flex; background: var(--chip); border: 1.5px solid var(--ink); border-radius: 7px; overflow: hidden;
+}
+.seg button {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 5px 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font-size: 12.5px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+}
+.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg small { font-family: var(--mono); font-size: 9.5px; font-weight: 600; opacity: .62; letter-spacing: .01em; }
+.seg button.on { background: var(--ink); color: var(--paper); }
+.seg button.on small { opacity: .82; color: var(--orange); }
+.viewer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hole-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; white-space: nowrap;
+}
+.hole-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.hole-toggle .track {
+  width: 34px; height: 20px; flex: none; position: relative;
+  border: 1.5px solid var(--ink); border-radius: 999px; background: var(--chip);
+  transition: background .15s ease;
+}
+.hole-toggle .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--ink); transition: transform .15s ease;
+}
+.hole-toggle input:checked + .track { background: var(--orange); }
+.hole-toggle input:checked + .track::after { transform: translateX(14px); }
+.hole-toggle input:focus-visible + .track { outline: 3px solid rgba(241, 130, 50, .75); outline-offset: 2px; }
+.stage {
+  background:
+    radial-gradient(ellipse 70% 85% at 24% 14%, rgba(241, 130, 50, .13), transparent 62%),
+    radial-gradient(ellipse 60% 70% at 86% 92%, rgba(255, 255, 255, .06), transparent 60%),
+    var(--stage);
+  padding: clamp(20px, 4vw, 42px) clamp(16px, 4vw, 44px);
+  display: flex; align-items: center; justify-content: center;
+  min-height: 280px;
+}
+.plate { width: 100%; max-width: 620px; transition: max-width .2s ease; }
+.plate.reduced { max-width: 540px; }
+.plate svg {
+  display: block; width: 100%; height: auto;
+  border-radius: 2px;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .45));
+}
+.detail {
+  padding: 17px 20px 4px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap;
+}
+.detail-main { min-width: 0; flex: 1 1 260px; }
+.detail-un {
+  font-family: var(--mono); font-size: 12.5px; font-weight: 800; letter-spacing: .07em;
+  color: var(--orange-ink); margin-bottom: 3px;
+}
+.detail-name {
+  font-family: var(--serif); font-weight: 800; font-size: clamp(19px, 2.2vw, 25px); line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; max-width: 100%; }
+.tag {
+  display: inline-flex; align-items: baseline; gap: 5px;
+  border: 1.5px solid var(--ink); border-radius: 999px; background: var(--chip);
+  padding: 3px 10px; font-size: 11.5px; line-height: 1.45; white-space: nowrap;
+}
+.tag b { font-size: 12.5px; font-weight: 800; }
+.tag.hazard { background: var(--orange); }
+.tag.hazard.empty { background: var(--chip); color: var(--muted); }
+.hazard-box {
+  margin: 12px 20px 2px;
+  padding: 11px 13px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: #fbf6ee;
+}
+.hazard-box[hidden] { display: none; }
+.hazard-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 9px; margin-bottom: 4px; }
+.hazard-kicker { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.hazard-code {
+  font-family: var(--mono); font-size: 14px; font-weight: 800; letter-spacing: .05em;
+  color: var(--orange-ink);
+}
+.hazard-meaning { font-size: 14.5px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.hazard-digits { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 8px; }
+.hazard-digits[hidden] { display: none; }
+.dchip {
+  display: inline-flex; align-items: baseline; gap: 5px;
+  padding: 3px 8px; border: 1px solid #d8cdbd; border-radius: 5px;
+  background: #fffdf9; font-size: 11.5px; line-height: 1.45; color: var(--muted);
+}
+.dchip b { color: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 800; }
+.dchip.rep { border-color: #cf9b3f; background: #fff2d8; color: #674500; }
+.dchip.x { border-color: var(--ink); background: var(--orange); color: #2f1904; }
+.dchip.x b { color: var(--ink); }
+.notice {
+  margin: 8px 20px 2px; padding: 7px 11px;
+  background: #fff2d2; border: 1.5px solid #cf9b3f; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: #674500;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 20px 16px; }
+.btn {
+  border: 2px solid var(--ink); border-radius: 7px; background: var(--chip);
+  padding: 9px 17px; font-size: 14px; font-weight: 750; cursor: pointer;
+  transition: transform .1s ease, box-shadow .1s ease, background .12s ease;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+.btn.primary { background: var(--orange); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+.source {
+  display: flex; flex-wrap: wrap; gap: 4px 18px;
+  padding: 11px 20px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px; color: var(--muted); letter-spacing: .01em;
+}
+
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 1fr; gap: 22px; padding-top: 20px; }
+  .results { max-height: 330px; }
+  .viewer-head { position: sticky; top: 0; z-index: 2; background: var(--card); }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 20px 16px 13px; align-items: center; }
+  .brand-mark { width: 28px; height: 22px; }
+  .std-badge { font-size: 10.5px; padding: 4px 8px; }
+  .layout { padding: 16px 14px 40px; gap: 18px; }
+  .card { box-shadow: 4px 4px 0 var(--ink); }
+  .finder { padding: 13px; }
+  .searchbox { height: 50px; }
+  .searchbox input { font-size: 16px; }
+  .results { max-height: 290px; }
+  .viewer-head { padding: 12px 14px; }
+  .detail { padding: 14px 14px 2px; }
+  .hazard-box { margin-left: 14px; margin-right: 14px; }
+  .notice { margin-left: 14px; margin-right: 14px; }
+  .actions { padding: 12px 14px 14px; }
+  .source { padding: 10px 14px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <h1>危险货物标志牌</h1>
+  </div>
+  <div class="std-badge">GB 13392-2023</div>
+</header>
+
+<main class="layout">
+  <section class="card finder" aria-label="危险货物查询">
+    <label class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="search" type="search" placeholder="UN 编号、中文名或英文名" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="输入 UN 编号、中文名或英文名">
+      <button id="clear" class="clear" type="button" aria-label="清空输入">×</button>
+    </label>
+    <div class="results-head">
+      <span id="count">常用条目</span>
+      <span class="offline">离线数据</span>
+    </div>
+    <div id="results" class="results" role="listbox" aria-label="查询结果"></div>
+    <div id="empty" class="empty" hidden>未找到相关条目<span>试试 4 位 UN 编号或更短的关键词</span></div>
+  </section>
+
+  <section class="card viewer" id="viewer" aria-label="标志牌预览">
+    <div class="viewer-head">
+      <h2>标志牌</h2>
+      <div class="viewer-controls">
+        <div class="seg" role="group" aria-label="标志牌版式">
+          <button type="button" data-variant="std" class="on" aria-pressed="true">标准版<small>400 × 300</small></button>
+          <button type="button" data-variant="sml" aria-pressed="false">缩小版<small>300 × 120</small></button>
+        </div>
+        <label class="hole-toggle" for="holes-toggle">
+          <input id="holes-toggle" type="checkbox" checked>
+          <span class="track" aria-hidden="true"></span>
+          <span>安装孔</span>
+        </label>
+      </div>
+    </div>
+    <div class="stage">
+      <div id="plate" class="plate" aria-live="polite"></div>
+    </div>
+    <div class="detail">
+      <div class="detail-main">
+        <div class="detail-un" id="detail-un"></div>
+        <div class="detail-name" id="detail-name"></div>
+      </div>
+      <div class="tags" id="detail-tags"></div>
+    </div>
+    <div id="hazard-box" class="hazard-box" hidden>
+      <div class="hazard-head">
+        <span class="hazard-kicker">危险性识别号</span>
+        <span class="hazard-code" id="hazard-code"></span>
+      </div>
+      <div class="hazard-meaning" id="hazard-meaning"></div>
+      <div class="hazard-digits" id="hazard-digits"></div>
+    </div>
+    <div id="notice" class="notice" hidden></div>
+    <div class="actions">
+      <button id="dl-png" class="btn primary" type="button">下载 PNG</button>
+      <button id="dl-svg" class="btn" type="button">下载 SVG</button>
+    </div>
+    <footer class="source">
+      <span>数据源 JT/T 617.3-2018 附录A</span>
+      <span>释义 JT/T 617.5-2018 表1</span>
+      <span>绘制依据 GB 13392-2023 图1</span>
+    </footer>
+  </section>
+</main>
+
+<script>
+const DATA = __DATA_JSON__;
+
+const SPEC = {
+  std: { w: 400, h: 300, border: 15, digitH: 100, digitW: 65, gap: 15, holeHalf: 10, holeR: 4, holeY: 20, holeDist: 200, divider: true },
+  sml: { w: 300, h: 120, border: 10, digitH: 65, digitW: 50, gap: 15, holeHalf: 10, holeR: 4, holeY: 20, holeDist: 150, divider: false }
+};
+const PLATE_ORANGE = '#F18232';
+const PLATE_INK = '#0E0D0B';
+const POPULAR = [
+  ['1203', '汽油'], ['1202', '柴油'], ['1017', '氯气'], ['1965', '液化石油气'], ['1972', '天然气'],
+  ['1230', '甲醇'], ['1090', '丙酮'], ['1830', '硫酸'], ['1789', '盐酸'], ['1824', '氢氧化钠'],
+  ['2014', '过氧化氢'], ['1263', '涂料'], ['2789', '冰醋酸'], ['1402', '碳化钙'], ['1350', '硫'], ['3480', '锂离子电池']
+];
+const ALIASES = {
+  '液氯': '1017', '烧碱': '1824', '火碱': '1824', '片碱': '1824', '盐酸': '1789', '氢氯酸': '1789',
+  '双氧水': '2014', '过氧化氢': '2014', '液化气': '1965', '液化石油气': '1965', '天然气': '1972',
+  '液化天然气': '1972', '酒精': '1170', '乙醇': '1170', '电石': '1402', '硫磺': '1350', '硫黄': '1350',
+  '福尔马林': '2209', '甲醛': '2209', '冰醋酸': '2789', '醋酸': '2789', '油漆': '1263',
+  'lng': '1972', 'lpg': '1965'
+};
+
+// 危险性识别号释义：JT/T 617.5-2018 表1（含 GB 13392-2023 对空值与第1类分类代码的规定）
+const HAZ_MEANING = {
+  '20': '导致窒息的气体或无次要危险性的气体',
+  '22': '冷冻液化气体，窒息性',
+  '223': '冷冻液化气体，易燃',
+  '225': '冷冻液化气体，氧化性（助燃型）',
+  '23': '易燃气体',
+  '238': '气体，易燃且具有腐蚀性',
+  '239': '易燃气体，能自发引起剧烈反应',
+  '25': '氧化性（助燃型）气体',
+  '26': '毒性气体',
+  '263': '毒性气体，易燃',
+  '265': '毒性气体，氧化性（助燃型）',
+  '268': '毒性气体，腐蚀性',
+  '28': '气体，腐蚀性',
+  '30': '易燃液体或自发热液体',
+  '323': '遇水反应的易燃液体，释放易燃气体',
+  '33': '高易燃性液体（闪点低于23°C）',
+  '333': '自燃液体',
+  '336': '高易燃性液体，毒性',
+  '338': '高易燃性液体，腐蚀性',
+  '339': '高易燃性液体，能自发引起剧烈反应',
+  '36': '易燃液体，轻微毒性，或自热液体，毒性',
+  '362': '易燃液体，毒性，遇水反应释放可燃气体',
+  '368': '易燃液体，毒性，腐蚀性',
+  '38': '易燃液体，轻微腐蚀性，或自热液体，腐蚀性',
+  '382': '易燃液体，腐蚀性，遇水反应释放易燃气体',
+  '39': '易燃液体，能自发引起剧烈反应',
+  '40': '易燃固体，或自反应物质，或自发热物质',
+  '423': '遇水反应的固体释放易燃气体，或遇水反应的易燃固体释放易燃气体，或遇水反应的自发热固体释放易燃气体',
+  '43': '自燃（自发易燃）固体',
+  '44': '易燃固体，在高温下呈熔化状态',
+  '446': '易燃固体，毒性，在高温下呈熔化状态',
+  '46': '易燃或自发热固体，毒性',
+  '462': '遇水反应的毒性固体，释放易燃气体',
+  '48': '易燃或自发热固体，腐蚀性',
+  '482': '遇水反应的腐蚀性固体，释放易燃气体',
+  '50': '氧化性（助燃型）物质',
+  '539': '易燃有机过氧化物',
+  '55': '强氧化性（助燃型）物质',
+  '556': '强氧化性（助燃型）物质，毒性',
+  '558': '强氧化性（助燃型）物质，腐蚀性',
+  '559': '强氧化性（助燃型）物质，能自发引起剧烈反应',
+  '56': '氧化性物质（助燃型），毒性',
+  '568': '氧化性物质（助燃型），毒性，腐蚀性',
+  '58': '氧化性物质（助燃型），腐蚀性',
+  '59': '氧化性物质（助燃型），能自发引起剧烈反应',
+  '60': '毒性或轻微毒性物质',
+  '606': '感染性物质',
+  '623': '遇水反应的毒性液体，释放易燃气体',
+  '63': '毒性物质，易燃（闪点为23～60℃，包含23℃和60℃在内）',
+  '638': '毒性物质，易燃（闪点为23～60℃），腐蚀性',
+  '639': '毒性物质，易燃（闪点不高于60℃），能自发引起剧烈反应',
+  '64': '毒性固体，易燃或自发热',
+  '642': '遇水反应的毒性固体，释放易燃气体',
+  '65': '毒性物质，氧化性（助燃型）',
+  '66': '高度毒性物质',
+  '663': '高度毒性物质，易燃（闪点不高于60℃）',
+  '664': '高度毒性固体，易燃或自发热',
+  '665': '高度毒性物质，氧化性（助燃型）',
+  '668': '高度毒性物质，腐蚀性',
+  '669': '高度毒性物质，能自发引起剧烈反应',
+  '68': '毒性物质，腐蚀性',
+  '69': '毒性或轻微毒性物质，能自发引起剧烈反应',
+  '70': '放射性材料',
+  '78': '放射性材料，腐蚀性',
+  '80': '腐蚀性或轻微腐蚀性物质',
+  '823': '遇水反应的腐蚀性液体，释放易燃气体',
+  '83': '腐蚀性或轻微腐蚀性物质，易燃（闪点为23～60℃，包含23℃和60℃在内）',
+  '839': '腐蚀性或轻微腐蚀性物质，易燃（闪点为23～60℃），能自发引起剧烈反应',
+  '84': '腐蚀性固体，易燃或自发热',
+  '842': '遇水反应的腐蚀性固体，释放易燃气体',
+  '85': '腐蚀性或轻微腐蚀性物质，氧化性（助燃型）',
+  '856': '腐蚀性或轻微腐蚀性物质，氧化性（助燃型）和毒性',
+  '86': '腐蚀性或轻微腐蚀性物质，毒性',
+  '88': '高度腐蚀性物质',
+  '883': '高度腐蚀性物质，易燃（闪点为23～60℃，包含23℃和60℃在内）',
+  '884': '高度腐蚀性固体，易燃或自发热',
+  '885': '高度腐蚀性物质，氧化性（助燃型）',
+  '886': '高度腐蚀性物质，毒性',
+  '89': '腐蚀性或轻微腐蚀性物质，能自发引起剧烈反应',
+  '90': '危害环境物质，杂项危险物质',
+  '99': '在高温环境中运输的杂项危险物质',
+  'X323': '遇水发生危险化学反应的易燃液体，释放易燃气体（专家允许后，才能用水进行应急处置）',
+  'X333': '遇水发生危险化学反应的自燃液体（专家允许后，才能用水进行应急处置）',
+  'X338': '高易燃性液体，腐蚀性，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X362': '易燃、毒性液体，遇水发生危险化学反应，释放易燃气体（专家允许后，才能用水进行应急处置）',
+  'X382': '易燃液体，腐蚀性，遇水发生危险化学反应，释放易燃气体（专家允许后，才能用水进行应急处置）',
+  'X423': '遇水发生危险化学反应的固体，释放易燃气体（专家允许后，才能用水进行应急处置）',
+  'X432': '遇水发生危险化学反应的自燃（自发易燃）固体，释放易燃气体（专家允许后，才能用水进行应急处置）',
+  'X482': '遇水发生危险化学反应的固体，释放腐蚀性气体（专家允许后，才能用水进行应急处置）',
+  'X668': '高度毒性物质，腐蚀性，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X80': '腐蚀性或轻微腐蚀性物质，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X83': '腐蚀性或轻微腐蚀性物质，易燃液体，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X839': '腐蚀性或轻微腐蚀性物质，易燃（闪点为23～60℃），能自发引起剧烈反应，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X88': '轻微腐蚀性物质，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）',
+  'X886': '高度腐蚀性物质，毒性，遇水发生危险化学反应（专家允许后，才能用水进行应急处置）'
+};
+const HAZ_FIRST = {
+  '2': '气体因压力或化学反应释放',
+  '3': '易燃液体（蒸气）或自热液体',
+  '4': '易燃固体或自热固体',
+  '5': '氧化性（助燃）物质',
+  '6': '毒性或感染性危险',
+  '7': '放射性物质',
+  '8': '腐蚀性物质',
+  '9': '自发剧烈反应危险'
+};
+const HAZ_SUB = {
+  '0': '无附加危险性',
+  '1': '爆炸危险',
+  '2': '气体释放危险',
+  '3': '火灾危险',
+  '4': '易燃固体危险',
+  '5': '氧化性（助燃）危险',
+  '6': '毒性危险',
+  '7': '放射性危险',
+  '8': '腐蚀性危险',
+  '9': '自发剧烈反应危险'
+};
+// 这些组合在 JT/T 617.5 表1中有专门含义，交给整句释义，避免逐位拆读失真
+const HAZ_SPECIAL = new Set(['22', '223', '225', '323', '333', '362', '382', '423', '432', '43', '44', '446', '462', '482', '539', '606', '623', '642', '823', '842', '90', '99']);
+const DIVISION_MEANING = {
+  '1.1': '有整体爆炸危险',
+  '1.2': '有抛射危险但无整体爆炸危险',
+  '1.3': '有火灾危险并伴有轻微爆炸或抛射危险，但无整体爆炸危险',
+  '1.4': '无显著危险',
+  '1.5': '很钝感物质，有整体爆炸危险',
+  '1.6': '极钝感物品，无整体爆炸危险'
+};
+
+function hazardInfo(code) {
+  if (!code) return null;
+  if (/^1\.[1-6][A-S]$/.test(code)) {
+    const div = code.slice(0, 3);
+    return { meaning: '第1类爆炸品分类代码：' + (DIVISION_MEANING[div] || '爆炸品') + '；配装组 ' + code[3], digits: [] };
+  }
+  let meaning = HAZ_MEANING[code];
+  if (!meaning) {
+    if (code[0] === 'X' && HAZ_MEANING[code.slice(1)]) {
+      meaning = '遇水发生危险化学反应；' + HAZ_MEANING[code.slice(1)] + '（专家允许后，才能用水进行应急处置）';
+    } else {
+      meaning = code.split('').map((d) => HAZ_FIRST[d] || HAZ_SUB[d] || d).join('，');
+    }
+  }
+  const digits = [];
+  if (code[0] === 'X') {
+    digits.push({ k: 'X', v: '遇水发生危险化学反应，须经专家允许才能用水', cls: 'x' });
+  } else if (!HAZ_SPECIAL.has(code)) {
+    const ds = code.split('');
+    if (HAZ_FIRST[ds[0]]) digits.push({ k: ds[0], v: HAZ_FIRST[ds[0]] });
+    for (let i = 1; i < ds.length; i++) {
+      const d = ds[i];
+      if (d === ds[i - 1]) digits.push({ k: d, v: '重复，危险性加剧', cls: 'rep' });
+      else digits.push({ k: d, v: HAZ_SUB[d] || '' });
+    }
+  }
+  return { meaning, digits };
+}
+
+const $ = (id) => document.getElementById(id);
+const input = $('search');
+const resultsEl = $('results');
+const emptyEl = $('empty');
+const countEl = $('count');
+const clearBtn = $('clear');
+
+let selectedIndex = -1;
+let variant = 'std';
+let showHoles = true;
+let currentResults = [];
+let currentTotal = 0;
+
+function normText(s) {
+  return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s，,。、；;：:（）()【】\[\]\-_/]/g, '');
+}
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escXml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+}
+
+const SEARCH_INDEX = DATA.map((row, i) => ({
+  i,
+  un: row[0],
+  cn: normText(row[1]),
+  en: normText(row[2]),
+  haz: normText(row[7])
+}));
+
+const BY_UN = new Map();
+DATA.forEach((row, i) => {
+  if (!BY_UN.has(row[0])) BY_UN.set(row[0], []);
+  BY_UN.get(row[0]).push(i);
+});
+
+function pickEntry(un, prefer) {
+  const ids = BY_UN.get(un);
+  if (!ids || !ids.length) return null;
+  const pref = normText(prefer || '');
+  let best = ids[0];
+  let bestScore = Infinity;
+  for (const i of ids) {
+    const raw = DATA[i][1];
+    const n = normText(raw);
+    let score = raw.length;
+    if (pref && n.includes(pref)) score -= 1000;
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+
+function metaHtml(row) {
+  const parts = [];
+  if (row[3]) parts.push('<span>类别 ' + escHtml(row[3]) + '</span>');
+  if (row[5]) parts.push('<span>PG ' + escHtml(row[5]) + '</span>');
+  if (row[7]) parts.push('<span class="haz">危险性识别号 ' + escHtml(row[7]) + '</span>');
+  else parts.push('<span>危险性识别号 空</span>');
+  return parts.join('');
+}
+
+function renderList(items, total, label) {
+  currentResults = items;
+  currentTotal = total;
+  countEl.textContent = label;
+  emptyEl.hidden = items.length !== 0;
+  resultsEl.hidden = items.length === 0;
+  const frag = document.createDocumentFragment();
+  for (const item of items) {
+    const i = item.i;
+    const row = DATA[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'result';
+    btn.dataset.index = String(i);
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', i === selectedIndex ? 'true' : 'false');
+    btn.innerHTML =
+      '<span class="un">' + escHtml(row[0]) + '</span>' +
+      '<span class="body"><span class="name">' + escHtml(row[1]) + '</span>' +
+      '<span class="meta">' + metaHtml(row) + '</span></span>';
+    btn.addEventListener('click', () => {
+      selectEntry(i, true);
+    });
+    frag.appendChild(btn);
+  }
+  resultsEl.replaceChildren(frag);
+}
+
+function renderPopular() {
+  const seen = new Set();
+  const items = [];
+  for (const [un, prefer] of POPULAR) {
+    const i = pickEntry(un, prefer);
+    if (i !== null && !seen.has(i)) {
+      seen.add(i);
+      items.push({ i });
+    }
+  }
+  renderList(items, items.length, '常用条目');
+}
+
+function search(query) {
+  const q = normText(query);
+  if (!q) {
+    renderPopular();
+    return;
+  }
+  const numeric = /^\d+$/.test(q);
+  const aliasUn = ALIASES[q] || '';
+  const hits = [];
+  for (const item of SEARCH_INDEX) {
+    let score = 0;
+    if (item.un === q) score = 140;
+    else if (numeric && item.un.startsWith(q)) score = 100;
+    else if (item.haz === q) score = 85;
+    else if (item.cn === q) score = 80;
+    else if (item.cn.startsWith(q)) score = 72;
+    else if (item.cn.includes(q)) score = 62;
+    else if (item.en === q) score = 55;
+    else if (item.en.includes(q)) score = 48;
+    if (aliasUn && item.un === aliasUn) score = Math.max(score, 130);
+    if (score > 0) hits.push({ i: item.i, score });
+  }
+  hits.sort((a, b) => (b.score - a.score) || DATA[a.i][0].localeCompare(DATA[b.i][0]) || (DATA[a.i][1].length - DATA[b.i][1].length) || (a.i - b.i));
+  const total = hits.length;
+  const limited = hits.slice(0, 80);
+  renderList(limited, total, total ? '找到 ' + total + ' 条' + (total > 80 ? '，显示前 80 条' : '') : '找到 0 条');
+  if (limited.length) {
+    selectEntry(limited[0].i, false);
+  } else {
+    selectedIndex = -1;
+    updateViewer();
+  }
+}
+
+function selectEntry(i, userAction) {
+  selectedIndex = i;
+  resultsEl.querySelectorAll('.result').forEach((el) => {
+    el.setAttribute('aria-selected', Number(el.dataset.index) === i ? 'true' : 'false');
+  });
+  updateViewer();
+  if (userAction && window.matchMedia('(max-width: 980px)').matches) {
+    $('viewer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function textRowSvg(text, cy, s) {
+  if (!text) return '';
+  const chars = Array.from(text);
+  const total = chars.length * s.digitW + (chars.length - 1) * s.gap;
+  let x = (s.w - total) / 2;
+  const fontSize = s.digitH / 0.716;
+  let out = '';
+  for (const ch of chars) {
+    const cx = x + s.digitW / 2;
+    const baseline = cy + s.digitH / 2;
+    out += '<text x="' + cx.toFixed(2) + '" y="' + baseline.toFixed(2) + '" text-anchor="middle" ' +
+      'font-family="\'Arial Black\', Arial, Helvetica, sans-serif" font-weight="900" ' +
+      'font-size="' + fontSize.toFixed(2) + '" textLength="' + s.digitW + '" lengthAdjust="spacingAndGlyphs" ' +
+      'fill="' + PLATE_INK + '">' + escXml(ch) + '</text>';
+    x += s.digitW + s.gap;
+  }
+  return out;
+}
+
+function plateSvg(row, v, holes = showHoles) {
+  const s = SPEC[v];
+  const un = row[0];
+  const hazard = v === 'std' ? row[7] : '';
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + s.w + ' ' + s.h + '" role="img" aria-label="' +
+    escXml('UN ' + un + (row[7] ? ' 危险性识别号 ' + row[7] : '') + (v === 'std' ? ' 标准版' : ' 缩小版')) + '">';
+  svg += '<rect width="' + s.w + '" height="' + s.h + '" fill="' + PLATE_INK + '"/>';
+  svg += '<rect x="' + s.border + '" y="' + s.border + '" width="' + (s.w - 2 * s.border) + '" height="' + (s.h - 2 * s.border) + '" fill="' + PLATE_ORANGE + '"/>';
+  if (s.divider) {
+    svg += '<rect x="0" y="' + (s.h / 2 - s.border / 2) + '" width="' + s.w + '" height="' + s.border + '" fill="' + PLATE_INK + '"/>';
+  }
+  if (holes) {
+    const holeXs = [s.w / 2 - s.holeDist / 2, s.w / 2 + s.holeDist / 2];
+    for (const cx of holeXs) {
+      svg += '<rect x="' + (cx - s.holeHalf - s.holeR) + '" y="' + (s.holeY - s.holeR) + '" width="' + (2 * (s.holeHalf + s.holeR)) +
+        '" height="' + (2 * s.holeR) + '" rx="' + s.holeR + '" fill="#FFFFFF" stroke="' + PLATE_INK + '" stroke-width="1.2"/>';
+    }
+  }
+  if (v === 'std') {
+    const topCenter = (s.border + (s.h / 2 - s.border / 2)) / 2;
+    const bottomCenter = ((s.h / 2 + s.border / 2) + (s.h - s.border)) / 2;
+    svg += textRowSvg(hazard, topCenter, s);
+    svg += textRowSvg(un, bottomCenter, s);
+  } else {
+    svg += textRowSvg(un, s.h / 2, s);
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+function updateViewer() {
+  const row = selectedIndex >= 0 ? DATA[selectedIndex] : null;
+  const plateEl = $('plate');
+  const pngBtn = $('dl-png');
+  const svgBtn = $('dl-svg');
+  const notice = $('notice');
+  if (!row) {
+    plateEl.innerHTML = '';
+    $('detail-un').textContent = '';
+    $('detail-name').textContent = '';
+    $('detail-tags').innerHTML = '';
+    $('hazard-box').hidden = true;
+    notice.hidden = true;
+    pngBtn.disabled = true;
+    svgBtn.disabled = true;
+    return;
+  }
+  plateEl.classList.toggle('reduced', variant === 'sml');
+  plateEl.innerHTML = plateSvg(row, variant);
+  $('detail-un').textContent = 'UN ' + row[0];
+  $('detail-name').textContent = row[1];
+
+  const tags = [];
+  if (row[3]) tags.push('<span class="tag">类别 <b>' + escHtml(row[3]) + '</b></span>');
+  if (row[4]) tags.push('<span class="tag">分类代码 <b>' + escHtml(row[4]) + '</b></span>');
+  if (row[5]) tags.push('<span class="tag">包装类别 <b>' + escHtml(row[5]) + '</b></span>');
+  if (row[7]) tags.push('<span class="tag hazard">危险性识别号 <b>' + escHtml(row[7]) + '</b></span>');
+  else tags.push('<span class="tag hazard empty">危险性识别号 <b>空</b></span>');
+  $('detail-tags').innerHTML = tags.join('');
+
+  const hzBox = $('hazard-box');
+  const hzDigits = $('hazard-digits');
+  if (row[7]) {
+    const hi = hazardInfo(row[7]);
+    hzBox.hidden = false;
+    $('hazard-code').textContent = row[7];
+    $('hazard-meaning').textContent = hi ? hi.meaning : '';
+    if (hi && hi.digits && hi.digits.length) {
+      hzDigits.hidden = false;
+      hzDigits.innerHTML = hi.digits.map((d) =>
+        '<span class="dchip' + (d.cls ? ' ' + d.cls : '') + '"><b>' + escHtml(d.k) + '</b>' + escHtml(d.v) + '</span>'
+      ).join('');
+    } else {
+      hzDigits.hidden = true;
+      hzDigits.innerHTML = '';
+    }
+  } else {
+    hzBox.hidden = true;
+    hzDigits.hidden = true;
+    hzDigits.innerHTML = '';
+  }
+
+  const showNotice = variant === 'std' && !row[7];
+  notice.hidden = !showNotice;
+  notice.textContent = showNotice ? '该条目危险性识别号为空，标准版标志牌上栏留空' : '';
+
+  pngBtn.disabled = false;
+  svgBtn.disabled = false;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+function baseFilename(row) {
+  return 'UN' + row[0] + '_' + (row[7] || '无危险性识别号') + '_' + (variant === 'std' ? '400x300' : '300x120');
+}
+
+async function downloadPng() {
+  const row = selectedIndex >= 0 ? DATA[selectedIndex] : null;
+  if (!row) return;
+  const svg = plateSvg(row, variant);
+  const s = SPEC[variant];
+  const scale = 5;
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.decoding = 'sync';
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('SVG 渲染失败'));
+      img.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = s.w * scale;
+    canvas.height = s.h * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (pngBlob) downloadBlob(pngBlob, baseFilename(row) + '.png');
+  } catch (err) {
+    alert('图片生成失败，请重试');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function downloadSvg() {
+  const row = selectedIndex >= 0 ? DATA[selectedIndex] : null;
+  if (!row) return;
+  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' + plateSvg(row, variant);
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), baseFilename(row) + '.svg');
+}
+
+let searchTimer = 0;
+input.addEventListener('input', () => {
+  clearBtn.classList.toggle('show', input.value.length > 0);
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => search(input.value), 40);
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    window.clearTimeout(searchTimer);
+    search(input.value);
+  } else if (e.key === 'Escape') {
+    input.value = '';
+    clearBtn.classList.remove('show');
+    window.clearTimeout(searchTimer);
+    search('');
+  }
+});
+clearBtn.addEventListener('click', () => {
+  input.value = '';
+  clearBtn.classList.remove('show');
+  window.clearTimeout(searchTimer);
+  search('');
+  input.focus();
+});
+
+document.querySelectorAll('.seg button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    variant = btn.dataset.variant;
+    document.querySelectorAll('.seg button').forEach((b) => {
+      const on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    updateViewer();
+  });
+});
+$('dl-png').addEventListener('click', downloadPng);
+$('dl-svg').addEventListener('click', downloadSvg);
+$('holes-toggle').addEventListener('change', (e) => {
+  showHoles = e.target.checked;
+  updateViewer();
+});
+
+// 初始状态
+const initialQuery = new URLSearchParams(location.search).get('q');
+if (initialQuery) {
+  input.value = initialQuery;
+  clearBtn.classList.add('show');
+  search(initialQuery);
+} else {
+  renderPopular();
+  selectedIndex = pickEntry('1203', '汽油');
+  if (selectedIndex !== null) {
+    resultsEl.querySelectorAll('.result').forEach((el) => {
+      el.setAttribute('aria-selected', Number(el.dataset.index) === selectedIndex ? 'true' : 'false');
+    });
+  }
+  updateViewer();
+}
+</script>
+</body>
+</html>
